@@ -119,6 +119,14 @@ test('websocket terminal: auth, output, input', async () => {
   const s = (await api('/api/sessions')).body.find((x) => x.name === 'ws');
   assert.equal(s.attached, 1);
   ws.close();
+
+  // a proxy can send the key as a header instead, and it wins over anything in the URL
+  const byHeader = new WebSocket(`ws://127.0.0.1:${PORT}/ws?s=ws&token=wrong`, { headers: { authorization: `Bearer ${TOKEN}` } });
+  await new Promise((res, rej) => { byHeader.on('open', res); byHeader.on('error', rej); });
+  byHeader.close();
+  const badHeader = new WebSocket(`ws://127.0.0.1:${PORT}/ws?s=ws`, { headers: { authorization: 'Bearer nope' } });
+  const why = await new Promise((res) => { badHeader.on('error', (e) => res(e.message)); badHeader.on('open', () => res('opened')); });
+  assert.match(why, /401/);
   await api('/api/sessions/ws', 'DELETE');
 });
 

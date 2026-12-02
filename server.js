@@ -370,7 +370,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
 server.on('upgrade', (req, sock, head) => {
   const url = new URL(req.url, 'http://x');
   const s = url.searchParams.get('s') || '';
-  const who = auth.check(url.searchParams.get('token'));
+  const who = auth.check((req.headers.authorization || '').replace(/^Bearer /, '') || url.searchParams.get('token')); // header: a proxy adds the key there
   if (url.pathname !== '/ws' || !who || !NAME_RE.test(s) || (who.role === 'view' && s !== who.session)) {
     sock.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return;
   }
